@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ANIM//LIB — Biblioteca de Animações Roblox</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Outfit:wght@300;400;500;600&display=swap');
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0d0d0d; --surface: #161616; --surface2: #1e1e1e;
+      --border: rgba(255,255,255,0.07); --border-hover: rgba(255,255,255,0.15);
+      --accent: #00d4ff; --accent2: #ff3e6c; --text: #f0f0f0; --muted: #666;
+    }
+    body { background: var(--bg); color: var(--text); font-family: 'Outfit', sans-serif; min-height: 100vh; }
+
+    header {
+      border-bottom: 1px solid var(--border); padding: 14px 24px;
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+      position: sticky; top: 0; background: rgba(13,13,13,0.96);
+      backdrop-filter: blur(12px); z-index: 100;
+    }
+    .logo { font-family: 'Space Mono', monospace; font-size: 13px; font-weight: 700; color: var(--accent); letter-spacing: 0.1em; white-space: nowrap; }
+    .logo span { color: var(--accent2); }
+    .search-wrap { flex: 1; min-width: 140px; position: relative; max-width: 360px; }
+    .search-ic { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+    #search { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px 8px 36px; color: var(--text); font-family: 'Outfit', sans-serif; font-size: 14px; outline: none; transition: border-color 0.2s; }
+    #search:focus { border-color: var(--accent); }
+    #search::placeholder { color: var(--muted); }
+    .count-badge { font-size: 11px; color: var(--muted); white-space: nowrap; font-family: 'Space Mono', monospace; }
+
+    .size-ctrl { display: flex; align-items: center; gap: 8px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; }
+    .size-btn { width: 26px; height: 26px; border-radius: 5px; background: transparent; border: 1px solid var(--border); color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: color 0.15s, border-color 0.15s; user-select: none; font-family: monospace; flex-shrink: 0; }
+    .size-btn:hover { color: var(--accent); border-color: var(--accent); }
+    .size-label { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--muted); min-width: 36px; text-align: center; }
+
+    .add-btn { background: var(--accent); color: #000; border: none; border-radius: 8px; padding: 8px 15px; font-family: 'Outfit', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .add-btn:hover { opacity: 0.82; }
+
+    main { padding: 20px 24px; }
+
+    /* Grid column width follows card size */
+    .grid { display: grid; gap: 16px; }
+
+    /* Each card has a fixed width = previewSize, grid wraps them */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden;
+      transition: border-color 0.2s, transform 0.15s;
+      position: relative;
+      /* width set via JS */
+    }
+    .card:hover { border-color: var(--border-hover); transform: translateY(-2px); }
+
+    /* Preview: a square wrapper that clips the iframe */
+    .preview-wrap {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      background: #0a0a0a;
+      border-bottom: 1px solid var(--border);
+      /* height set via JS */
+    }
+
+    /* The iframe is oversized to show only the video content area of the Drive player,
+       then scaled down with transform to fit the container exactly */
+    .preview-wrap iframe {
+      position: absolute;
+      top: 0; left: 0;
+      border: none;
+      display: block;
+      /* width/height and transform set via JS */
+    }
+
+    .no-thumb { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #2a2a2a; font-size: 11px; font-family: 'Space Mono', monospace; }
+
+    .card-tag { position: absolute; top: 7px; right: 7px; background: rgba(0,0,0,0.85); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; font-size: 10px; font-family: 'Space Mono', monospace; color: #888; padding: 2px 5px; z-index: 6; }
+
+    .card-body { padding: 11px 13px 13px; }
+    .anim-name { font-size: 14px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 5px; }
+    .anim-id { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--accent); background: rgba(0,212,255,0.08); padding: 3px 6px; border-radius: 4px; display: inline-block; cursor: pointer; transition: background 0.15s; user-select: none; }
+    .anim-id:hover { background: rgba(0,212,255,0.2); }
+    .card-actions { display: flex; gap: 6px; margin-top: 9px; }
+    .action-btn { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; color: var(--muted); font-size: 11px; font-family: 'Outfit', sans-serif; padding: 5px 4px; cursor: pointer; transition: color 0.15s, border-color 0.15s; }
+    .action-btn:hover { color: var(--text); border-color: var(--border-hover); }
+    .action-btn.del:hover { color: var(--accent2); border-color: var(--accent2); }
+    .action-btn.edit:hover { color: var(--accent); border-color: var(--accent); }
+
+    /* Modals */
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .modal { background: #1a1a1a; border: 1px solid rgba(255,255,255,0.12); border-radius: 14px; padding: 22px; width: 100%; max-width: 420px; max-height: 90vh; overflow-y: auto; }
+    .modal h2 { font-size: 14px; font-weight: 500; margin-bottom: 6px; color: var(--accent); font-family: 'Space Mono', monospace; }
+    .modal-hint { font-size: 11px; color: var(--muted); margin-bottom: 16px; line-height: 1.6; padding: 10px 12px; background: rgba(0,212,255,0.04); border: 1px solid rgba(0,212,255,0.1); border-radius: 7px; }
+    .modal-hint code { color: var(--accent); font-family: 'Space Mono', monospace; font-size: 10px; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 10px; color: var(--muted); margin-bottom: 5px; font-family: 'Space Mono', monospace; letter-spacing: 0.08em; }
+    .field input { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 7px; padding: 9px 11px; color: var(--text); font-family: 'Outfit', sans-serif; font-size: 14px; outline: none; transition: border-color 0.2s; }
+    .field input:focus { border-color: var(--accent); }
+    .field input:disabled { opacity: 0.35; cursor: not-allowed; }
+    .drive-prev-wrap { margin-top: 8px; border-radius: 7px; overflow: hidden; background: #0a0a0a; height: 120px; border: 1px solid var(--border); }
+    .drive-prev-wrap iframe { width: 100%; height: 100%; border: none; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 18px; }
+    .modal-actions button { flex: 1; padding: 9px; border-radius: 8px; font-family: 'Outfit', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; border: none; }
+    .btn-cancel { background: var(--surface2); color: var(--muted); }
+    .btn-save { background: var(--accent); color: #000; }
+
+    .empty-state { grid-column: 1/-1; text-align: center; padding: 70px 20px; color: var(--muted); }
+    .empty-state p { font-size: 13px; margin-top: 10px; }
+    .toast { position: fixed; bottom: 18px; right: 18px; background: #1e1e1e; border: 1px solid var(--accent); color: var(--accent); font-family: 'Space Mono', monospace; font-size: 11px; padding: 9px 14px; border-radius: 8px; z-index: 300; animation: fadeUp 0.2s ease; }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">ANIM<span>//</span>LIB</div>
+  <div class="search-wrap">
+    <svg class="search-ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+    </svg>
+    <input type="text" id="search" placeholder="Buscar por nome ou ID...">
+  </div>
+  <span class="count-badge" id="count">0 animações</span>
+  <div class="size-ctrl">
+    <button class="size-btn" onclick="changeSize(-40)">−</button>
+    <span class="size-label" id="size-label">200px</span>
+    <button class="size-btn" onclick="changeSize(+40)">+</button>
+  </div>
+  <button class="add-btn" onclick="openAddModal()">+ Adicionar</button>
+</header>
+
+<main>
+  <div class="grid" id="grid"></div>
+</main>
+
+<!-- ADD MODAL -->
+<div id="add-modal-bg" class="modal-bg" style="display:none" onclick="if(event.target===this)closeAddModal()">
+  <div class="modal">
+    <h2>// nova animação</h2>
+    <div class="modal-hint">
+      No Google Drive: clique direito no vídeo → <strong style="color:#eee">Compartilhar</strong> → copie o link.<br>
+      Formato: <code>drive.google.com/file/d/<strong>SEU_ID</strong>/view</code>
+    </div>
+    <div class="field"><label>NOME</label><input type="text" id="inp-name" placeholder="ex: Bored"></div>
+    <div class="field"><label>ID DA ANIMAÇÃO (Roblox)</label><input type="text" id="inp-id" placeholder="ex: 5230661597"></div>
+    <div class="field">
+      <label>LINK DO GOOGLE DRIVE (vídeo preview)</label>
+      <input type="text" id="inp-drive" placeholder="https://drive.google.com/file/d/.../view" oninput="modalPreview(this.value,'add-dp','add-di')">
+      <div class="drive-prev-wrap" id="add-dp" style="display:none"><iframe id="add-di" allowfullscreen></iframe></div>
+    </div>
+    <div class="field"><label>TAG (opcional)</label><input type="text" id="inp-tag" placeholder="ex: idle, emote, looping..."></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeAddModal()">Cancelar</button>
+      <button class="btn-save" onclick="saveAnim()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div id="edit-modal-bg" class="modal-bg" style="display:none" onclick="if(event.target===this)closeEditModal()">
+  <div class="modal">
+    <h2>// editar animação</h2>
+    <div class="modal-hint">Edite os campos desejados. O ID não pode ser alterado.</div>
+    <input type="hidden" id="edit-id">
+    <div class="field"><label>NOME</label><input type="text" id="edit-name"></div>
+    <div class="field"><label>ID DA ANIMAÇÃO — somente leitura</label><input type="text" id="edit-id-show" disabled></div>
+    <div class="field">
+      <label>LINK DO GOOGLE DRIVE (vídeo preview)</label>
+      <input type="text" id="edit-drive" placeholder="https://drive.google.com/file/d/.../view" oninput="modalPreview(this.value,'edit-dp','edit-di')">
+      <div class="drive-prev-wrap" id="edit-dp" style="display:none"><iframe id="edit-di" allowfullscreen></iframe></div>
+    </div>
+    <div class="field"><label>TAG (opcional)</label><input type="text" id="edit-tag"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeEditModal()">Cancelar</button>
+      <button class="btn-save" onclick="updateAnim()">Salvar alterações</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let anims = [];
+  let previewSize = 200;
+  const SIZE_MIN = 160;
+  const SIZE_MAX = 720;
+  const SIZE_STEP = 40;
+  // The Drive player has a native size — we render at this and scale down
+  // This gives crisp scaling while keeping the iframe fully interactive
+  const NATIVE = 640;
+  const STORAGE_KEY = 'roblox-anims-v6';
+
+  /* ── Drive helpers ── */
+  function extractDriveId(url) {
+    const m = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+    return m ? m[1] : null;
+  }
+  function embedUrl(id) {
+    return `https://drive.google.com/file/d/${id}/preview`;
+  }
+  function modalPreview(val, wrapId, iframeId) {
+    const id = extractDriveId(val);
+    const wrap = document.getElementById(wrapId);
+    const iframe = document.getElementById(iframeId);
+    if (id) { iframe.src = embedUrl(id); wrap.style.display = 'block'; }
+    else { wrap.style.display = 'none'; iframe.src = ''; }
+  }
+
+  /* ── Storage ── */
+  function load() {
+    try { const s = localStorage.getItem(STORAGE_KEY); if (s) anims = JSON.parse(s); } catch(e) { anims = []; }
+    const saved = parseInt(localStorage.getItem(STORAGE_KEY + '-size'));
+    if (saved >= SIZE_MIN && saved <= SIZE_MAX) previewSize = saved;
+    render();
+  }
+  function persist() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(anims)); } catch(e) {}
+  }
+
+  /* ── Size control ── */
+  function changeSize(delta) {
+    previewSize = Math.min(SIZE_MAX, Math.max(SIZE_MIN, previewSize + delta));
+    document.getElementById('size-label').textContent = previewSize + 'px';
+    localStorage.setItem(STORAGE_KEY + '-size', previewSize);
+    applyAllPreviews();
+    updateGrid();
+  }
+
+  function updateGrid() {
+    // Make grid columns match card width so they wrap naturally
+    document.getElementById('grid').style.gridTemplateColumns =
+      `repeat(auto-fill, minmax(${previewSize}px, ${previewSize}px))`;
+  }
+
+  /* Apply correct iframe scaling to every preview-wrap on the page */
+  function applyAllPreviews() {
+    document.querySelectorAll('.preview-wrap').forEach(wrap => {
+      stylePreviewWrap(wrap, previewSize);
+    });
+    document.querySelectorAll('.card').forEach(card => {
+      card.style.width = previewSize + 'px';
+    });
+  }
+
+  /* Scale the iframe inside the wrap so it fills exactly `size` x `size` */
+  function stylePreviewWrap(wrap, size) {
+    const scale = size / NATIVE;
+    wrap.style.width  = size + 'px';
+    wrap.style.height = size + 'px';
+    const iframe = wrap.querySelector('iframe');
+    if (iframe) {
+      iframe.style.width     = NATIVE + 'px';
+      iframe.style.height    = NATIVE + 'px';
+      iframe.style.transform = `scale(${scale})`;
+      iframe.style.transformOrigin = 'top left';
+    }
+    const noThumb = wrap.querySelector('.no-thumb');
+    if (noThumb) noThumb.style.height = size + 'px';
+  }
+
+  /* ── Render ── */
+  function render(q = '') {
+    const grid = document.getElementById('grid');
+    const lq = q.toLowerCase();
+    const list = lq ? anims.filter(a => a.name.toLowerCase().includes(lq) || a.id.includes(lq)) : anims;
+    document.getElementById('count').textContent = `${anims.length} animação${anims.length !== 1 ? 'ões' : ''}`;
+
+    if (!list.length) {
+      grid.innerHTML = `<div class="empty-state">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5"><path d="M5 3l14 9-14 9V3z"/></svg>
+        <p>${lq ? `Nenhum resultado para "${q}"` : 'Nenhuma animação ainda.<br>Clique em + Adicionar!'}</p>
+      </div>`;
+      updateGrid();
+      return;
+    }
+
+    grid.innerHTML = list.map(a => `
+      <div class="card" style="width:${previewSize}px">
+        <div class="preview-wrap">
+          ${a.driveId
+            ? `<iframe src="${embedUrl(a.driveId)}" allowfullscreen></iframe>`
+            : `<div class="no-thumb" style="height:${previewSize}px">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+                sem vídeo
+              </div>`
+          }
+          ${a.tag ? `<span class="card-tag">${a.tag}</span>` : ''}
+        </div>
+        <div class="card-body">
+          <div class="anim-name" title="${a.name}">${a.name}</div>
+          <span class="anim-id" onclick="copyId('${a.id}')">ID: ${a.id}</span>
+          <div class="card-actions">
+            <button class="action-btn edit" onclick="openEditModal('${a.id}')">Editar</button>
+            <button class="action-btn" onclick="openRoblox('${a.id}')">Ver no Roblox</button>
+            <button class="action-btn del" onclick="del('${a.id}')">Remover</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+    // Apply iframe scaling after DOM is built
+    document.querySelectorAll('.preview-wrap').forEach(wrap => {
+      stylePreviewWrap(wrap, previewSize);
+    });
+    updateGrid();
+  }
+
+  document.getElementById('search').addEventListener('input', e => render(e.target.value));
+
+  /* ── Add modal ── */
+  function openAddModal() {
+    document.getElementById('add-modal-bg').style.display = 'flex';
+    setTimeout(() => document.getElementById('inp-name').focus(), 50);
+  }
+  function closeAddModal() {
+    document.getElementById('add-modal-bg').style.display = 'none';
+    ['inp-name','inp-id','inp-drive','inp-tag'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('add-dp').style.display = 'none';
+    document.getElementById('add-di').src = '';
+  }
+  function saveAnim() {
+    const name = document.getElementById('inp-name').value.trim();
+    const id = document.getElementById('inp-id').value.trim().replace(/\D/g,'');
+    const driveUrl = document.getElementById('inp-drive').value.trim();
+    const tag = document.getElementById('inp-tag').value.trim();
+    if (!name || !id) { toast('Preencha nome e ID!'); return; }
+    if (anims.find(a => a.id === id)) { toast('ID já cadastrado!'); return; }
+    anims.unshift({ id, name, tag, driveId: extractDriveId(driveUrl) || null, added: Date.now() });
+    persist(); closeAddModal(); render(document.getElementById('search').value);
+    toast('Animação salva!');
+  }
+
+  /* ── Edit modal ── */
+  function openEditModal(id) {
+    const a = anims.find(x => x.id === id);
+    if (!a) return;
+    document.getElementById('edit-id').value = a.id;
+    document.getElementById('edit-id-show').value = a.id;
+    document.getElementById('edit-name').value = a.name;
+    document.getElementById('edit-tag').value = a.tag || '';
+    const driveInput = document.getElementById('edit-drive');
+    driveInput.value = a.driveId ? `https://drive.google.com/file/d/${a.driveId}/view` : '';
+    if (a.driveId) {
+      document.getElementById('edit-di').src = embedUrl(a.driveId);
+      document.getElementById('edit-dp').style.display = 'block';
+    } else {
+      document.getElementById('edit-dp').style.display = 'none';
+    }
+    document.getElementById('edit-modal-bg').style.display = 'flex';
+    setTimeout(() => document.getElementById('edit-name').focus(), 50);
+  }
+  function closeEditModal() {
+    document.getElementById('edit-modal-bg').style.display = 'none';
+    document.getElementById('edit-dp').style.display = 'none';
+    document.getElementById('edit-di').src = '';
+  }
+  function updateAnim() {
+    const id = document.getElementById('edit-id').value;
+    const name = document.getElementById('edit-name').value.trim();
+    const driveUrl = document.getElementById('edit-drive').value.trim();
+    const tag = document.getElementById('edit-tag').value.trim();
+    if (!name) { toast('Preencha o nome!'); return; }
+    const idx = anims.findIndex(a => a.id === id);
+    if (idx === -1) return;
+    anims[idx] = { ...anims[idx], name, tag, driveId: extractDriveId(driveUrl) || null };
+    persist(); closeEditModal(); render(document.getElementById('search').value);
+    toast('Animação atualizada!');
+  }
+
+  /* ── Misc ── */
+  function del(id) {
+    if (!confirm('Remover esta animação?')) return;
+    anims = anims.filter(a => a.id !== id);
+    persist(); render(document.getElementById('search').value);
+    toast('Removida');
+  }
+  function openRoblox(id) { window.open(`https://www.roblox.com/catalog/${id}/`, '_blank'); }
+  function copyId(id) {
+    navigator.clipboard.writeText(id).then(() => toast('ID copiado!')).catch(() => toast('ID: ' + id));
+  }
+  function toast(msg) {
+    document.querySelectorAll('.toast').forEach(t => t.remove());
+    const t = document.createElement('div');
+    t.className = 'toast'; t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2800);
+  }
+
+  document.getElementById('inp-id').addEventListener('keydown', e => { if (e.key === 'Enter') saveAnim(); });
+  load();
+</script>
+</body>
+</html>
